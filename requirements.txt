@@ -1,0 +1,37 @@
+# Core dependencies for Agentic AI Context History
+
+# PostgreSQL database connector
+psycopg2-binary>=2.9.0
+
+# UUID generation
+uuid>=1.30
+
+# Configuration and environment management
+python-dotenv>=1.0.0
+
+# Data validation
+pydantic>=2.0.0
+
+# HTTP requests for embedding APIs
+requests>=2.31.0
+
+# Optional: OpenAI for embeddings (can be replaced with other providers)
+openai>=1.0.0
+
+# Optional: Sentence transformers for local embeddings
+# sentence-transformers>=2.2.0
+
+# Optional: NumPy for vector operations (recommended for performance)
+numpy>=1.24.0
+
+# Development dependencies (uncomment for development)
+# pytest>=7.0.0
+# pytest-asyncio>=0.21.0
+# black>=23.0.0
+# flake8>=6.0.0
+# mypy>=1.0.0
+
+# Optional: For advanced features
+# redis>=4.5.0  # If external caching is needed
+# celery>=5.3.0  # For background tasks
+# prometheus-client>=0.17.0  # For metrics
