@@ -5,6 +5,9 @@ Handles semantic, keyword, and hybrid search with pgvector
 
 import hashlib
 import logging
+from datetime import datetime
+import psycopg2
+from psycopg2.extras import execute_values, Json
 from typing import List, Dict, Any, Optional, Tuple
 import numpy as np
 
@@ -101,12 +104,17 @@ class SearchEngine:
                         SELECT 
                             m.id, m.session_id, m.role, m.content, m.token_count, 
                             m.created_at, m.metadata,
-                            1 - (e.embedding <=> %s) as similarity_score
+                            1 - (e.embedding <=> %s::vector) as similarity_score
                         FROM memories m
                         JOIN embeddings e ON m.id = e.memory_id
                         WHERE 1=1
                     """
-                    params = [query_embedding]
+                    # Use proper vector format without extra quotes
+                    vector_str = f"[{','.join([str(float(x)) for x in query_embedding])}]"
+                    params = [vector_str]
+                    
+                    # Debug: print the vector string
+                    logger.debug(f"Query embedding vector string: {vector_str[:100]}...")
                     
                     # Add session filter
                     if session_id:
@@ -362,7 +370,7 @@ class SearchEngine:
                             word,
                             COUNT(*) as frequency
                         FROM (
-                            SELECT regexp_split_to_table(lower(content), '\s+') as word
+                            SELECT regexp_split_to_table(lower(content), '\\s+') as word
                             FROM memories
                             WHERE content ILIKE %s
                         ) words

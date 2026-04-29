@@ -43,9 +43,9 @@ class AccessPolicy:
     """Access policy for agents"""
     agent_id: str
     permissions: Set[Permission]
-    resource_id: Optional[str] = None  # None means global access
     granted_by: str
     granted_at: datetime
+    resource_id: Optional[str] = None  # None means global access
     expires_at: Optional[datetime] = None
     conditions: Dict[str, Any] = None
 
@@ -120,11 +120,16 @@ class SecurityManager:
                             raise PermissionError("Invalid API key", operation="authenticate")
                     
                     # Create agent identity
+                    metadata = agent_data[3] if agent_data[3] else {}
+                    # If metadata is a string, parse it as JSON
+                    if isinstance(metadata, str):
+                        metadata = json.loads(metadata)
+                    
                     identity = AgentIdentity(
                         agent_id=agent_data[0],
                         agent_type=agent_data[1],
                         name=agent_data[2],
-                        metadata=json.loads(agent_data[3]) if agent_data[3] else {}
+                        metadata=metadata
                     )
                     
                     # Set current agent for this session
@@ -167,11 +172,16 @@ class SecurityManager:
                     result = cursor.fetchone()
                     conn.commit()
                     
+                    metadata = result[3] if result[3] else {}
+                    # If metadata is a string, parse it as JSON
+                    if isinstance(metadata, str):
+                        metadata = json.loads(metadata)
+                    
                     identity = AgentIdentity(
                         agent_id=result[0],
                         agent_type=result[1],
                         name=result[2],
-                        metadata=json.loads(result[3]) if result[3] else {}
+                        metadata=metadata
                     )
                     
                     self._current_agent = identity
@@ -440,7 +450,7 @@ class SecurityManager:
                         (agent_id, operation, resource_id, success, details, timestamp)
                         VALUES (%s, %s, %s, %s, %s, NOW())
                     """, (agent_id, operation, resource_id, success, 
-                          json.dumps(details) if details else '{}'))
+                          json.dumps(details, default=str) if details else '{}'))
                     
                     conn.commit()
                     
@@ -484,9 +494,9 @@ class SecurityManager:
                 with conn.cursor() as cursor:
                     cursor.execute("""
                         INSERT INTO security_events
-                        (event_type, details, timestamp)
+                        (event_type, details, created_at)
                         VALUES (%s, %s, NOW())
-                    """, (event_type, json.dumps(details)))
+                    """, (event_type, json.dumps(details, default=str)))
                     
                     conn.commit()
                     

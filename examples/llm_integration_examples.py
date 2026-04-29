@@ -1,6 +1,7 @@
 """
 LLM Integration Examples for Agentic AI Context History
 Demonstrates various integration patterns with different LLM providers
+Uses your actual LLM API keys and cloud database
 """
 
 import os
@@ -11,11 +12,11 @@ from agentic_history.llm_integration import (
 )
 
 def basic_context_injection_example():
-    """Basic context injection pattern"""
+    """Basic context injection pattern with real LLM"""
     print("=== Basic Context Injection Example ===")
     
-    # Initialize memory
-    memory = Memory(database_url="postgresql://postgres:postgres@localhost:5432/ai_memory")
+    # Initialize memory with your cloud database
+    memory = Memory(database_url=os.getenv('AI_MEMORY_DB_URL'))
     
     # Add some context
     memory.save("User asked about Python error handling", "user")
@@ -45,11 +46,11 @@ def basic_context_injection_example():
     print()
 
 def openai_integration_example():
-    """OpenAI integration example"""
+    """OpenAI integration example with real API"""
     print("=== OpenAI Integration Example ===")
     
-    # Initialize memory
-    memory = Memory(database_url="postgresql://postgres:postgres@localhost:5432/ai_memory")
+    # Initialize memory with cloud database
+    memory = Memory(database_url=os.getenv('AI_MEMORY_DB_URL'))
     
     # Add some programming context
     memory.save("User asked about React hooks", "user")
@@ -57,10 +58,10 @@ def openai_integration_example():
     memory.save("useState is for state management", "assistant")
     memory.save("useEffect is for side effects", "assistant")
     
-    # Create OpenAI integration (you'll need to set your API key)
-    api_key = os.getenv("OPENAI_API_KEY", "your-api-key-here")
+    # Create OpenAI integration (uses your actual API key)
+    api_key = os.getenv("OPENAI_API_KEY")
     
-    if api_key != "your-api-key-here":
+    if api_key:
         try:
             from agentic_history.llm_integration import OpenAIInterface
             

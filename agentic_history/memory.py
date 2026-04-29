@@ -16,6 +16,9 @@ from .embeddings import EmbeddingService
 from .cache import CacheManager
 from .search import SearchEngine
 from .session import Session
+import psycopg2
+from psycopg2.extras import execute_values, Json
+
 from .exceptions import (
     MemoryError, DatabaseConnectionError, EmbeddingError,
     SessionNotFoundError, ValidationError, TokenLimitError
@@ -126,17 +129,19 @@ class Memory:
                         INSERT INTO memories (session_id, role, content, token_count, metadata)
                         VALUES (%s, %s, %s, %s, %s)
                         RETURNING id
-                    """, (session_id, role, content, token_count, {}))
+                    """, (session_id, role, content, token_count, Json({})))
                     
                     memory_id = cursor.fetchone()[0]
                     
                     # Generate and store embedding
                     try:
                         embedding = self.embedding_service.generate_embedding(content)
+                        # Convert embedding to vector string for PostgreSQL
+                        vector_str = f"[{','.join(map(str, embedding))}]"
                         cursor.execute("""
                             INSERT INTO embeddings (memory_id, embedding, model_name)
-                            VALUES (%s, %s, %s)
-                        """, (memory_id, embedding, self.config.embedding_model))
+                            VALUES (%s, %s::vector, %s)
+                        """, (memory_id, vector_str, self.config.embedding_model))
                     except EmbeddingError as e:
                         logger.warning(f"Failed to generate embedding for memory {memory_id}: {e}")
                         # Continue without embedding - memory is still saved
@@ -152,7 +157,7 @@ class Memory:
         except Exception as e:
             raise MemoryError(f"Failed to save memory: {e}", "SAVE_ERROR", original_error=e)
     
-    def get(self, query: str, limit: int = 10, session_id: str = None) -> List[str]:
+    def get(self, query: str, limit: int = 10, session_id: str = None, search_type: str = "keyword") -> List[str]:
         """
         Get relevant memories for a query
         
@@ -185,7 +190,7 @@ class Memory:
                 query=query,
                 limit=limit,
                 session_id=session_id,
-                search_type=self.config.default_search_type
+                search_type=search_type
             )
             execution_time = int((time.time() - start_time) * 1000)
             
@@ -221,7 +226,7 @@ class Memory:
                         INSERT INTO sessions (title, metadata)
                         VALUES (%s, %s)
                         RETURNING id, title, created_at
-                    """, (title, {}))
+                    """, (title, Json({})))
                     
                     session_data = cursor.fetchone()
                     conn.commit()
@@ -238,6 +243,53 @@ class Memory:
                     
         except Exception as e:
             raise MemoryError(f"Failed to create session: {e}", "CREATE_SESSION_ERROR", original_error=e)
+    
+    def get_session_context(self, session_id: str, limit: int = 50) -> List[str]:
+        """Get all memories from a session"""
+        try:
+            with DatabaseConnection(self.db_manager) as conn:
+                with conn.cursor() as cursor:
+                    cursor.execute("""
+                        SELECT content FROM memories
+                        WHERE session_id = %s
+                        ORDER BY created_at ASC
+                        LIMIT %s
+                    """, (session_id, limit))
+                    
+                    results = cursor.fetchall()
+                    return [row[0] for row in results]
+                    
+        except Exception as e:
+            raise MemoryError(f"Failed to get session context: {e}", "GET_SESSION_CONTEXT_ERROR", original_error=e)
+    
+    def get_sessions(self, limit: int = 50) -> List[Session]:
+        """Get all sessions"""
+        try:
+            with DatabaseConnection(self.db_manager) as conn:
+                with conn.cursor() as cursor:
+                    cursor.execute("""
+                        SELECT id, title, created_at, updated_at
+                        FROM sessions
+                        ORDER BY updated_at DESC
+                        LIMIT %s
+                    """, (limit,))
+                    
+                    sessions_data = cursor.fetchall()
+                    
+                    sessions = []
+                    for session_data in sessions_data:
+                        session = Session(
+                            session_id=session_data[0],
+                            title=session_data[1],
+                            created_at=session_data[2],
+                            memory=self
+                        )
+                        sessions.append(session)
+                    
+                    return sessions
+                    
+        except Exception as e:
+            raise MemoryError(f"Failed to get sessions: {e}", "GET_SESSIONS_ERROR", original_error=e)
     
     def get_session(self, session_id: str) -> Session:
         """

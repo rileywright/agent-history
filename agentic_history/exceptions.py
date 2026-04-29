@@ -6,10 +6,11 @@ Provides specific error types for better error handling
 
 class MemoryError(Exception):
     """Base exception for all memory-related errors"""
-    def __init__(self, message: str, error_code: str = None, details: dict = None):
+    def __init__(self, message: str, error_code: str = None, details: dict = None, original_error: Exception = None):
         super().__init__(message)
         self.error_code = error_code
         self.details = details or {}
+        self.original_error = original_error
     
     def __str__(self):
         if self.error_code:
@@ -66,8 +67,8 @@ class CacheError(MemoryError):
 
 class SearchError(MemoryError):
     """Raised when search operations fail"""
-    def __init__(self, message: str, query: str = None, search_type: str = None):
-        super().__init__(message, "SEARCH_ERROR")
+    def __init__(self, message: str, query: str = None, search_type: str = None, original_error: Exception = None):
+        super().__init__(message, "SEARCH_ERROR", original_error=original_error)
         self.query = query
         self.search_type = search_type
 
@@ -97,10 +98,18 @@ class TokenLimitError(MemoryError):
 
 class PermissionError(MemoryError):
     """Raised when operation is not permitted"""
-    def __init__(self, message: str, operation: str = None, resource: str = None):
-        super().__init__(message, "PERMISSION_ERROR")
+    def __init__(self, message: str, operation: str = None, resource: str = None, original_error: Exception = None):
+        super().__init__(message, "PERMISSION_ERROR", original_error=original_error)
         self.operation = operation
         self.resource = resource
+
+
+class AuthenticationError(MemoryError):
+    """Raised when agent authentication fails"""
+    def __init__(self, message: str, agent_id: str = None, auth_method: str = None):
+        super().__init__(message, "AUTHENTICATION_ERROR")
+        self.agent_id = agent_id
+        self.auth_method = auth_method
 
 
 class RateLimitError(MemoryError):

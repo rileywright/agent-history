@@ -5,12 +5,12 @@ Handles PostgreSQL connection, migrations, and maintenance
 
 import os
 import logging
+import json
 from typing import Optional, Dict, Any
 from urllib.parse import urlparse
 import psycopg2
-from psycopg2 import sql
-from psycopg2.extras import execute_values
 import psycopg2.pool
+from psycopg2.extras import execute_values, Json
 
 logger = logging.getLogger(__name__)
 
@@ -54,7 +54,7 @@ class DatabaseManager:
                 database=self._parsed_url.path.lstrip('/'),
                 user=self._parsed_url.username,
                 password=self._parsed_url.password,
-                sslmode=self._parsed_url.query.get('sslmode', 'prefer')
+                sslmode='require'
             )
             logger.info(f"Created connection pool with {self.pool_size} max connections")
         except Exception as e:

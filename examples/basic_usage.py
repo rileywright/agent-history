@@ -1,6 +1,6 @@
 """
 Basic usage examples for Agentic AI Context History
-Demonstrates the simple AgentCore-style interface
+Demonstrates the simple AgentCore-style interface with cloud database
 """
 
 import os
@@ -11,9 +11,9 @@ def basic_memory_example():
     """Simple memory save and retrieve"""
     print("=== Basic Memory Example ===")
     
-    # Initialize memory (like AgentCore)
+    # Initialize memory with cloud database (production-ready)
     memory = Memory(
-        database_url="postgresql://postgres:postgres@localhost:5432/ai_memory",
+        database_url=os.getenv('AI_MEMORY_DB_URL', 'postgresql://postgres:postgres@localhost:5432/ai_memory'),
         context_window=4000,
         similarity_threshold=0.7
     )
@@ -23,8 +23,115 @@ def basic_memory_example():
     memory.save("Python has try-except blocks for error handling", "assistant")
     memory.save("Use specific exception types like ValueError", "assistant")
     
-    # Retrieve relevant context
-    context = memory.get("Python errors")
+    # Retrieve relevant context (using keyword search for reliability)
+    context = memory.get("Python errors", search_type="keyword")
+    
+    print(f"Retrieved {len(context)} memories about Python errors:")
+    for i, memory_content in enumerate(context, 1):
+        print(f"  {i}. {memory_content}")
+    
+    return context
+
+# Example 2: Session management
+def session_example():
+    """Manage conversation sessions"""
+    print("\n=== Session Management Example ===")
+    
+    memory = Memory(database_url=os.getenv('AI_MEMORY_DB_URL'))
+    
+    # Create a new conversation session
+    session = memory.create_session("Python Programming Help")
+    print(f"Created session: {session.session_id}")
+    
+    # Add messages to the session
+    memory.save("How do I handle file I/O errors in Python?", "user", session_id=session.session_id)
+    memory.save("Use try-except blocks around file operations", "assistant", session_id=session.session_id)
+    memory.save("Always use 'with' statement for automatic cleanup", "assistant", session_id=session.session_id)
+    
+    # Get session context
+    context = memory.get_session_context(session.session_id)
+    print(f"Session has {len(context)} messages")
+    
+    # List all sessions
+    sessions = memory.get_sessions(limit=5)
+    print(f"Found {len(sessions)} recent sessions")
+    
+    return session
+
+# Example 3: Search functionality
+def search_example():
+    """Demonstrate different search types"""
+    print("\n=== Search Functionality Example ===")
+    
+    memory = Memory(database_url=os.getenv('AI_MEMORY_DB_URL'))
+    
+    # Add some sample memories
+    memory.save("Machine learning requires large datasets", "user")
+    memory.save("Deep learning uses neural networks", "user")
+    memory.save("Python is great for data science", "user")
+    memory.save("TensorFlow is a popular ML framework", "user")
+    
+    # Keyword search
+    print("Keyword search for 'Python':")
+    keyword_results = memory.search("Python", search_type="keyword", limit=3)
+    for result in keyword_results:
+        print(f"  - {result['content']}")
+    
+    # Get memories (combines search + context)
+    print("\nGet memories about 'data':")
+    data_memories = memory.get("data", search_type="keyword", limit=2)
+    for memory_content in data_memories:
+        print(f"  - {memory_content}")
+
+# Example 4: Performance testing
+def performance_example():
+    """Test performance with bulk operations"""
+    print("\n=== Performance Example ===")
+    
+    import time
+    memory = Memory(database_url=os.getenv('AI_MEMORY_DB_URL'))
+    
+    # Bulk save test
+    print("Testing bulk save operations...")
+    start_time = time.time()
+    
+    memory_ids = []
+    for i in range(10):
+        memory_id = memory.save(f"Bulk test message {i+1}: This tests performance", "user")
+        memory_ids.append(memory_id)
+    
+    bulk_time = time.time() - start_time
+    print(f"✅ Saved 10 memories in {bulk_time:.2f} seconds")
+    
+    # Search performance test
+    start_time = time.time()
+    results = memory.search("bulk test", search_type="keyword", limit=5)
+    search_time = time.time() - start_time
+    print(f"✅ Search completed in {search_time:.2f} seconds")
+    print(f"Found {len(results)} results")
+
+if __name__ == "__main__":
+    print("🚀 Agentic AI Context History - Basic Usage Examples")
+    print("=" * 60)
+    
+    # Set your database URL (for cloud setup)
+    print("📝 Make sure to set AI_MEMORY_DB_URL environment variable")
+    print("   Example: export AI_MEMORY_DB_URL='postgresql://user:pass@host:5432/db'")
+    print()
+    
+    # Run examples
+    try:
+        basic_memory_example()
+        session_example()
+        search_example()
+        performance_example()
+        
+        print("\n🎉 All examples completed successfully!")
+        print("📚 Check out other example files for advanced features.")
+        
+    except Exception as e:
+        print(f"❌ Error running examples: {e}")
+        print("💡 Make sure your database is set up correctly")
     print("Relevant context:")
     for i, memory_content in enumerate(context, 1):
         print(f"{i}. {memory_content}")

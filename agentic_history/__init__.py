@@ -14,6 +14,13 @@ from .session import Session
 from .config import MemoryConfig, setup_logging, get_default_config
 from .database import DatabaseManager, setup_database
 
+# Security imports
+from .secure_memory import SecureMemory, create_secure_memory, connect_secure_memory
+from .security import SecurityManager, Permission, AgentIdentity, AccessPolicy
+
+# LLM integration imports
+from .llm_integration import LLMIntegration, LLMInterface, ContextManager, create_openai_integration, create_anthropic_integration, create_huggingface_integration
+
 # Exceptions
 from .exceptions import (
     MemoryError,
@@ -28,6 +35,7 @@ from .exceptions import (
     ConfigurationError,
     TokenLimitError,
     PermissionError,
+    AuthenticationError,
     RateLimitError,
     ServiceUnavailableError,
     handle_database_error,
@@ -50,9 +58,26 @@ __all__ = [
     "MemoryConfig",
     "DatabaseManager",
     
+    # Security classes
+    "SecureMemory",
+    "SecurityManager",
+    "Permission",
+    "AgentIdentity",
+    "AccessPolicy",
+    
+    # LLM integration classes
+    "LLMIntegration",
+    "LLMInterface",
+    "ContextManager",
+    
     # Factory functions
     "create_memory",
     "connect_memory",
+    "create_secure_memory",
+    "connect_secure_memory",
+    "create_openai_integration",
+    "create_anthropic_integration",
+    "create_huggingface_integration",
     "setup_database",
     
     # Configuration
@@ -72,6 +97,7 @@ __all__ = [
     "ConfigurationError",
     "TokenLimitError",
     "PermissionError",
+    "AuthenticationError",
     "RateLimitError",
     "ServiceUnavailableError",
     

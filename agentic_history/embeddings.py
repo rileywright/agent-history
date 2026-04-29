@@ -273,15 +273,16 @@ class EmbeddingService:
             with DatabaseConnection(self.db_manager) as conn:
                 with conn.cursor() as cursor:
                     # Insert or update cache
+                    vector_str = f"[{','.join(map(str, embedding))}]"
                     cursor.execute("""
                         INSERT INTO embedding_cache 
-                        (content_hash, embedding, model_name, token_count, usage_count, last_used)
-                        VALUES (%s, %s, %s, %s, 1, NOW())
+                        (content_hash, embedding, model_name, token_count, usage_count, last_accessed)
+                        VALUES (%s, %s::vector, %s, %s, 1, NOW())
                         ON CONFLICT (content_hash) 
                         DO UPDATE SET 
                             usage_count = embedding_cache.usage_count + 1,
-                            last_used = NOW()
-                    """, (content_hash, embedding, self.config.embedding_model, len(content) // 4))
+                            last_accessed = NOW()
+                    """, (content_hash, vector_str, self.config.embedding_model, len(content) // 4))
                     
                     conn.commit()
                     logger.debug(f"Cached embedding for content hash: {content_hash[:16]}...")

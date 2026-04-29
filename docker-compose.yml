@@ -1,9 +1,7 @@
-version: '3.8'
-
 services:
   # PostgreSQL with pgvector extension
   postgres:
-    image: pgvector/pgvector:pg16
+    image: postgres:15
     container_name: agentic-history-postgres
     environment:
       POSTGRES_DB: ai_memory

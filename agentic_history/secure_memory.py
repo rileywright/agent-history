@@ -107,6 +107,26 @@ class SecureMemory(Memory):
                 resource=resource_id
             )
     
+    def check_permission(self, permission: str, resource_type: str, resource_id: str = None) -> bool:
+        """
+        Check if current agent has permission (public method for testing)
+        
+        Args:
+            permission: Permission string ('read', 'write', etc.)
+            resource_type: Type of resource ('session', 'memory', etc.)
+            resource_id: Optional resource ID
+            
+        Returns:
+            True if has permission, False otherwise
+        """
+        try:
+            permission_enum = Permission(permission)
+            return self._security_manager.check_permission(
+                self._current_agent.agent_id, permission_enum, resource_id
+            )
+        except Exception:
+            return False
+    
     # Override Memory methods with security checks
     
     @require_permission(Permission.WRITE)
